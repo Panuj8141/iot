@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circuit Display - View Only</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .circuits-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .circuit {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .circuit:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .circuit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .circuit-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .circuit-number {
+            background-color: #3498db;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .image-container {
+            width: 100%;
+            height: 200px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: #f8f9fa;
+            position: relative;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .image-container:hover {
+            border-color: #3498db;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .circuit-name {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .code-container {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .code-label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .copy-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background-color 0.3s;
+        }
+
+        .copy-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .code-display {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            background-color: #f8f9fa;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            user-select: text;
+        }
+
+        .instructions {
+            background-color: #e8f4fc;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 25px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .admin-note {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 25px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        /* Image Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            overflow: auto;
+        }
+
+        .modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 90%;
+            margin-top: 2%;
+            animation: zoom 0.3s;
+        }
+
+        @keyframes zoom {
+            from {transform: scale(0)}
+            to {transform: scale(1)}
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        .zoom-btn {
+            background-color: rgba(255, 255, 255, 0.7);
+            border: none;
+            color: #333;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: background-color 0.3s;
+        }
+
+        .zoom-btn:hover {
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .circuits-container {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Circuit Display</h1>
+            <p class="description">View circuit images and code - All content is view-only</p>
+        </header>
+
+        <div class="circuits-container">
+            <!-- Circuit 1 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 2A</div>
+                    <div class="circuit-number">1</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal1')">
+                    <img src="led pattern with arduino.png" alt="LED Blinker Circuit" id="circuit-img-1">
+                </div>
+                <div class="circuit-name">LED pattern with arduino uno</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(1)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay1">
+int led = 13;
+int led1 = 12;
+int led2 = 11;
+int led3 = 10;
+                        
+void setup() {
+  pinMode(led, OUTPUT);
+  pinMode(led1, OUTPUT);
+  pinMode(led2, OUTPUT);
+  pinMode(led3, OUTPUT);
+}
+                        
+void loop() {
+  digitalWrite(led, HIGH);
+  delay(300);
+  digitalWrite(led, LOW);
+                        
+  digitalWrite(led1, HIGH);
+  delay(300);
+  digitalWrite(led1, LOW);
+                        
+  digitalWrite(led2, HIGH);
+  delay(300);
+  digitalWrite(led2, LOW);
+                        
+  digitalWrite(led3, HIGH);
+  delay(300);
+  digitalWrite(led3, LOW);
+}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 2 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 2b</div>
+                    <div class="circuit-number">2</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal2')">
+                    <img src="push button.png" alt="Temperature Sensor Circuit" id="circuit-img-2">
+                </div>
+                <div class="circuit-name">push button in arduino</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(2)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay2">
+int buttonstate = 0;
+void setup()
+{
+  pinMode(2, INPUT);
+  pinMode(13, OUTPUT);
+}
+void loop()
+{
+  buttonstate = digitalRead(2);
+  if(buttonstate == HIGH)
+  {
+  digitalWrite(13, HIGH);
+  }
+  else
+  {
+  digitalWrite(13, LOW);
+  }
+  delay(10);
+}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 3 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 2c</div>
+                    <div class="circuit-number">3</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal3')">
+                    <img src="fadind led.png" alt="Servo Motor Circuit" id="circuit-img-3">
+                </div>
+                <div class="circuit-name">fading LED patten using Arduino</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(3)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay3">
+    int brightness=0;
+    void setup()
+    {
+      pinMode(9,OUTPUT);
+    }
+    void loop()
+    {
+      for (brightness = 0;brightness <= 255;brightness += 5){
+        analogWrite(9,brightness);
+        delay(30);
+      }
+      for (brightness =225 ;brightness >= 0;brightness -= 5){
+        analogWrite(9,brightness);
+        delay(30);
+      }
+    }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 4 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 3a</div>
+                    <div class="circuit-number">4</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal4')">
+                    <img src="LCD display with Arduino .png" alt="Ultrasonic Sensor Circuit" id="circuit-img-4">
+                </div>
+                <div class="circuit-name">LCD display with Arduino code</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(4)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay4">
+#include < LiquidCrystal.h> 
+
+    
+char mytext1[] = "Hello world"; 
+char mytext2[] = "By world"; 
+                            
+    
+LiquidCrystal lcd(7, 6, 5, 4, 3, 2); 
+                            
+void setup() 
+{ 
+    lcd.begin(16, 2);         
+    lcd.setCursor(0, 0);       
+    lcd.print(mytext1);        
+    lcd.setCursor(0, 1);       
+    lcd.print(mytext2);        
+} 
+                            
+void loop() 
+{ 
+      
+} 
+                            
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 5 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 3B</div>
+                    <div class="circuit-number">5</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal5')">
+                    <img src="scrolling text in led display.png" alt="LCD Display Circuit" id="circuit-img-5">
+                </div>
+                <div class="circuit-name">scrolling text in led</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(5)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay5">
+#include < LiquidCrystal.h>
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+void setup() {
+lcd.begin(16, 2);        
+delay(1000);
+lcd.print("hello world");  
+delay(1000);
+}
+void loop() {
+for (int positionCounter = 0; positionCounter < 13; positionCounter++) {
+lcd.scrollDisplayLeft();
+delay(150);
+}
+for (int positionCounter = 0; positionCounter < 29; positionCounter++) {
+lcd.scrollDisplayRight();
+delay(150);
+}
+for (int positionCounter = 0; positionCounter < 16; positionCounter++) {
+lcd.scrollDisplayLeft();
+delay(150);
+}
+delay(1000);
+}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 6 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 4</div>
+                    <div class="circuit-number">6</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal6')">
+                    <img src="ultra sonic sensor.png" alt="Motor Control Circuit" id="circuit-img-6">
+                </div>
+                <div class="circuit-name">ultra sonic Sensor</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(6)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay6">
+    int trigPin = 10; 
+    int echoPin = 9;  
+    long time;
+    int distance;
+                                                
+    void setup()
+                                                
+    {
+    pinMode(10, OUTPUT); 
+    pinMode(9, INPUT);   
+    Serial.begin(9600);  
+    }
+    void loop()
+                                                
+    {
+    digitalWrite(10, LOW); 
+    delayMicroseconds(2);  
+                                                
+    digitalWrite(10, HIGH); 
+    delayMicroseconds(10);  
+    digitalWrite(10, LOW);  
+                                                
+                                                 
+    time = pulseIn(9, HIGH); 
+    distance = time * 0.034 / 2; 
+                                                
+                                                  
+    Serial.print("Distance: ");
+    Serial.println(distance);
+    }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 7 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 5</div>
+                    <div class="circuit-number">7</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal7')">
+                    <img src="prac 5 .png" alt="Circuit 7" id="circuit-img-7">
+                </div>
+                <div class="circuit-name">different LED patterns with Raspberry Pi.</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(7)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay7">
+    import RPi.GPIO as GPIO
+    import time
+                        
+    GPIO.setmode(GPIO.BOARD)
+                        
+    led1 = 11
+    led2 = 12
+    led3 = 13
+    led4 = 15
+                        
+    GPIO.setup(led1,GPIO.OUT)
+    GPIO.setup(led2,GPIO.OUT)
+    GPIO.setup(led3,GPIO.OUT)
+    GPIO.setup(led4,GPIO.OUT)
+                        
+    GPIO.output(led1,False)
+    GPIO.output(led2,False)
+    GPIO.output(led3,False)
+    GPIO.output(led4,False)
+                        
+    def ledpattern(v1,v2,v3,v4):
+        GPIO.output(led1,v1)
+        GPIO.output(led2,v2)
+        GPIO.output(led3,v3)
+        GPIO.output(led4,v4)
+    try:
+        while True:
+            for i in range(0,4):
+                ledpattern(1,0,0,0)
+                time.sleep(0.5)
+                ledpattern(0,1,0,0)
+                time.sleep(0.5)
+                ledpattern(0,0,1,0)
+                time.sleep(0.5)
+                ledpattern(0,0,0,1)
+                                    time.sleep(0.5)
+    finally:
+        GPIO.cleanup()
+                        
+                    </div>
+                </div>
+            </div>
+
+            <!-- Circuit 8 -->
+            <div class="circuit">
+                <div class="circuit-header">
+                    <div class="circuit-title">practical 6</div>
+                    <div class="circuit-number">8</div>
+                </div>
+                <div class="image-container" onclick="openModal('modal8')">
+                    <img src="prac 6.png" alt="Circuit 8" id="circuit-img-8">
+                </div>
+                <div class="circuit-name">time over a 4-digit seven-segment display using Raspberry Pi.</div>
+                <div class="code-container">
+                    <div class="code-header">
+                        <span class="code-label">Code:</span>
+                        <button class="copy-btn" onclick="copyCode(8)">Copy Code</button>
+                    </div>
+                    <div class="code-display" id="codeDisplay8">
+    import sys
+    import time
+    import datetime
+    import RPi.GPIO as GPIO
+    import tm1637
+    Display = tm1637.TM1637(23, 24, tm1637.BRIGHT_TYPICAL)
+    Display.Clear()
+    Display.SetBrightness(1)
+    while True:
+        now = datetime.datetime.now()
+        hour = now.hour
+        minute = now.minute
+        second = now.second
+        Display.Clear()
+        val = [(int(hour / 10)), (hour % 10), (int(minute / 10)), (minute % 10)]
+        Display.Show(val)
+        Display.ShowDoublepoint(second % 2)
+        time.sleep(0.25)
+                        
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Modals -->
+        <div id="modal1" class="modal">
+            <span class="close" onclick="closeModal('modal1')">&times;</span>
+            <img class="modal-content" id="img1">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img1')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img1')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img1')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal2" class="modal">
+            <span class="close" onclick="closeModal('modal2')">&times;</span>
+            <img class="modal-content" id="img2">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img2')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img2')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img2')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal3" class="modal">
+            <span class="close" onclick="closeModal('modal3')">&times;</span>
+            <img class="modal-content" id="img3">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img3')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img3')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img3')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal4" class="modal">
+            <span class="close" onclick="closeModal('modal4')">&times;</span>
+            <img class="modal-content" id="img4">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img4')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img4')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img4')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal5" class="modal">
+            <span class="close" onclick="closeModal('modal5')">&times;</span>
+            <img class="modal-content" id="img5">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img5')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img5')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img5')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal6" class="modal">
+            <span class="close" onclick="closeModal('modal6')">&times;</span>
+            <img class="modal-content" id="img6">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img6')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img6')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img6')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal7" class="modal">
+            <span class="close" onclick="closeModal('modal7')">&times;</span>
+            <img class="modal-content" id="img7">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img7')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img7')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img7')">Reset</button>
+            </div>
+        </div>
+
+        <div id="modal8" class="modal">
+            <span class="close" onclick="closeModal('modal8')">&times;</span>
+            <img class="modal-content" id="img8">
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn('img8')">+</button>
+                <button class="zoom-btn" onclick="zoomOut('img8')">-</button>
+                <button class="zoom-btn" onclick="resetZoom('img8')">Reset</button>
+            </div>
+        </div>
+
+        <footer>
+            <!-- <p>Circuit Display Page &copy; 2023 - All content is view-only</p> -->
+        </footer>
+    </div>
+
+    <script>
+        // Function to copy code to clipboard
+        function copyCode(circuitNumber) {
+            const codeDisplay = document.getElementById(`codeDisplay${circuitNumber}`);
+            const textArea = document.createElement('textarea');
+            textArea.value = codeDisplay.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            
+            // Visual feedback
+            const copyButton = event.target;
+            const originalText = copyButton.textContent;
+            copyButton.textContent = 'Copied!';
+            copyButton.style.backgroundColor = '#16a085';
+            
+            setTimeout(() => {
+                copyButton.textContent = originalText;
+                copyButton.style.backgroundColor = '#2ecc71';
+            }, 1500);
+        }
+
+        // Image modal functions
+        function openModal(modalId) {
+            const circuitNumber = modalId.replace('modal', '');
+            const circuitImg = document.getElementById(`circuit-img-${circuitNumber}`);
+            const modalImg = document.getElementById(`img${circuitNumber}`);
+            
+            // Set the modal image source to match the circuit image
+            modalImg.src = circuitImg.src;
+            
+            document.getElementById(modalId).style.display = "block";
+            // Reset zoom when opening
+            resetZoom(`img${circuitNumber}`);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = "none";
+        }
+
+        // Close modal when clicking outside the image
+        window.onclick = function(event) {
+            const modals = document.getElementsByClassName('modal');
+            for (let i = 0; i < modals.length; i++) {
+                if (event.target == modals[i]) {
+                    modals[i].style.display = "none";
+                }
+            }
+        }
+
+        // Zoom functions
+        function zoomIn(imgId) {
+            const img = document.getElementById(imgId);
+            let currentWidth = img.clientWidth;
+            img.style.width = (currentWidth + 100) + 'px';
+        }
+
+        function zoomOut(imgId) {
+            const img = document.getElementById(imgId);
+            let currentWidth = img.clientWidth;
+            if (currentWidth > 100) {
+                img.style.width = (currentWidth - 100) + 'px';
+            }
+        }
+
+        function resetZoom(imgId) {
+            const img = document.getElementById(imgId);
+            img.style.width = 'auto';
+            img.style.maxWidth = '90%';
+        }
+    </script>
+</body>
+</html>
